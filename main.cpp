@@ -1,3 +1,4 @@
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -23,7 +24,7 @@ void addConfirmed(struct Passenger p) {
     newNode->p = p;
     newNode->next = NULL;
 
-    if (head == NULL) {                 
+    if (head == NULL) {                
         head = newNode;
     } else {                            
         struct Node *temp = head;
@@ -34,7 +35,7 @@ void addConfirmed(struct Passenger p) {
     confirmedCount++;
 }
 
-int removeConfirmed(int pnr) {          
+int removeConfirmed(int pnr) {     
     struct Node *temp = head, *prev = NULL;
 
     while (temp != NULL && temp->p.pnr != pnr) {
@@ -43,8 +44,9 @@ int removeConfirmed(int pnr) {
     }
     if (temp == NULL) return 0;
 
-    if (prev == NULL) head = temp->next;    
+    if (prev == NULL) head = temp->next;   
     else prev->next = temp->next;           
+
     free(temp);
     confirmedCount--;
     return 1;
@@ -86,6 +88,7 @@ void showRAC() {
         printf("  PNR %d - %s\n", rac[i].pnr, rac[i].name);
 }
 
+
 struct Passenger wait[WAIT_SIZE];
 int front = 0, rear = -1, waitCount = 0;
 
@@ -94,3 +97,43 @@ int waitEnqueue(struct Passenger p) {
     rear = (rear + 1) % WAIT_SIZE;             
     wait[rear] = p;
     waitCount++;
+    return 1;
+}
+
+struct Passenger waitDequeue() {
+    struct Passenger first = wait[front];
+    front = (front + 1) % WAIT_SIZE;           
+    waitCount--;
+    return first;
+}
+
+void showWaiting() {
+    printf("\nWAITING (%d/%d):\n", waitCount, WAIT_SIZE);
+    if (waitCount == 0) printf("  khali\n");
+    for (int i = 0; i < waitCount; i++) {
+        int index = (front + i) % WAIT_SIZE;
+        printf("  PNR %d - %s\n", wait[index].pnr, wait[index].name);
+    }
+}
+
+int nextPnr = 101;
+
+void bookTicket() {
+    struct Passenger p;
+    printf("Naam: ");
+    scanf("%29s", p.name);
+    p.pnr = nextPnr;
+
+    if (confirmedCount < SEATS) {
+        addConfirmed(p);
+        printf("CONFIRMED! PNR = %d\n", p.pnr);
+    } else if (racEnqueue(p)) {
+        printf("RAC me add hua. PNR = %d\n", p.pnr);
+    } else if (waitEnqueue(p)) {
+        printf("Waiting list me add hua. PNR = %d\n", p.pnr);
+    } else {
+        printf("Sab full hai, booking nahi ho sakti.\n");
+        return;
+    }
+    nextPnr++;
+}

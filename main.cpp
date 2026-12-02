@@ -3,20 +3,21 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define SEATS 3      /* confirmed seats      */
-#define RAC_SIZE 2   /* RAC me kitne log     */
-#define WAIT_SIZE 3  /* waiting me kitne log */
+#define SEATS 3      
+#define RAC_SIZE 2   
+#define WAIT_SIZE 3 
 
 struct Passenger {
     int pnr;
     char name[30];
 };
 
+
 struct Node {
     struct Passenger p;
     struct Node *next;
 };
-struct Node *head = NULL;   
+struct Node *head = NULL;  
 int confirmedCount = 0;
 
 void addConfirmed(struct Passenger p) {
@@ -35,7 +36,7 @@ void addConfirmed(struct Passenger p) {
     confirmedCount++;
 }
 
-int removeConfirmed(int pnr) {     
+int removeConfirmed(int pnr) {         
     struct Node *temp = head, *prev = NULL;
 
     while (temp != NULL && temp->p.pnr != pnr) {
@@ -44,7 +45,7 @@ int removeConfirmed(int pnr) {
     }
     if (temp == NULL) return 0;
 
-    if (prev == NULL) head = temp->next;   
+    if (prev == NULL) head = temp->next;    
     else prev->next = temp->next;           
 
     free(temp);
@@ -66,14 +67,14 @@ void showConfirmed() {
 struct Passenger rac[RAC_SIZE];
 int racCount = 0;
 
-int racEnqueue(struct Passenger p) {    
+int racEnqueue(struct Passenger p) {   
     if (racCount == RAC_SIZE) return 0; 
     rac[racCount] = p;
     racCount++;
     return 1;
 }
 
-struct Passenger racDequeue() {        
+struct Passenger racDequeue() {         
     struct Passenger first = rac[0];
     for (int i = 0; i < racCount - 1; i++)  
         rac[i] = rac[i + 1];
@@ -93,8 +94,8 @@ struct Passenger wait[WAIT_SIZE];
 int front = 0, rear = -1, waitCount = 0;
 
 int waitEnqueue(struct Passenger p) {
-    if (waitCount == WAIT_SIZE) return 0;      
-    rear = (rear + 1) % WAIT_SIZE;             
+    if (waitCount == WAIT_SIZE) return 0;       
+    rear = (rear + 1) % WAIT_SIZE;              
     wait[rear] = p;
     waitCount++;
     return 1;
@@ -102,7 +103,7 @@ int waitEnqueue(struct Passenger p) {
 
 struct Passenger waitDequeue() {
     struct Passenger first = wait[front];
-    front = (front + 1) % WAIT_SIZE;           
+    front = (front + 1) % WAIT_SIZE;            
     waitCount--;
     return first;
 }
@@ -136,4 +137,42 @@ void bookTicket() {
         return;
     }
     nextPnr++;
+}
+
+void cancelTicket() {
+    int pnr;
+    printf("Cancel karne ke liye PNR (sirf confirmed): ");
+    scanf("%d", &pnr);
+
+    if (!removeConfirmed(pnr)) {
+        printf("Confirmed list me ye PNR nahi mila.\n");
+        return;
+    }
+    printf("Ticket %d cancel ho gaya.\n", pnr);
+
+    if (racCount > 0) {                        
+        struct Passenger p = racDequeue();
+        addConfirmed(p);
+        printf("%s (RAC) ab CONFIRMED hai.\n", p.name);
+
+        if (waitCount > 0) {                   
+            struct Passenger w = waitDequeue();
+            racEnqueue(w);
+            printf("%s (Waiting) ab RAC me hai.\n", w.name);
+        }
+    }
+}
+
+int main() {
+    int choice;
+    do {
+        printf("\n1.Book  2.Cancel  3.Show All  0.Exit\nChoice: ");
+        scanf("%d", &choice);
+
+        if (choice == 1) bookTicket();
+        else if (choice == 2) cancelTicket();
+        else if (choice == 3) { showConfirmed(); showRAC(); showWaiting(); }
+    } while (choice != 0);
+
+    return 0;
 }
